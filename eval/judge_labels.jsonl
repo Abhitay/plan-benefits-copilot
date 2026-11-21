@@ -1,0 +1,20 @@
+{"sentence": "The NY State Employees HMO 210 charges a $15 copay for a specialist visit in-network.", "chunk_id": "nyship_hmo210:office_visit:0", "label": true}
+{"sentence": "The NY State Employees HMO 210 charges a $10 copay for a specialist visit in-network.", "chunk_id": "nyship_hmo210:office_visit:0", "label": false}
+{"sentence": "Members under age 19 pay a $0 copay for primary care visits on this plan.", "chunk_id": "nyship_hmo210:office_visit:0", "label": true}
+{"sentence": "Out-of-network specialist visits are covered at 40% coinsurance on the NY State Employees HMO 210.", "chunk_id": "nyship_hmo210:office_visit:0", "label": false}
+{"sentence": "The emergency room copay is waived if you are admitted as an inpatient.", "chunk_id": "nyship_hmo210:emergency:0", "label": true}
+{"sentence": "The CMS sample PPO has a $500 individual and $1,000 family deductible.", "chunk_id": "cms_sample_ppo:deductible:0", "label": true}
+{"sentence": "The CMS sample PPO has a $1,000 individual deductible.", "chunk_id": "cms_sample_ppo:deductible:0", "label": false}
+{"sentence": "On the CMS sample PPO, specialist visits require preauthorization or benefits could be reduced by 50%.", "chunk_id": "cms_sample_ppo:office_visit:0", "label": true}
+{"sentence": "Generic drugs cost $10 per prescription at retail or mail order on the CMS sample PPO.", "chunk_id": "cms_sample_ppo:drugs:0", "label": true}
+{"sentence": "Specialty drugs are covered at 20% coinsurance in-network on the CMS sample PPO.", "chunk_id": "cms_sample_ppo:drugs:0", "label": false}
+{"sentence": "The NJ SHBP Aetna Select HMO 10 does not cover prescription drugs.", "chunk_id": "njshbp_aetna_hmo10:drugs:0", "label": true}
+{"sentence": "The NJ SHBP Aetna Select HMO 10 emergency room copay is $35 with a physician referral or for pediatric patients under 19.", "chunk_id": "njshbp_aetna_hmo10:emergency:0", "label": true}
+{"sentence": "The NJ SHBP Aetna Select HMO 10 covers non-emergency use of the emergency room for an $85 copay.", "chunk_id": "njshbp_aetna_hmo10:emergency:0", "label": false}
+{"sentence": "In 2026 the standard Part B premium is $202.90.", "chunk_id": "medicare:how_much_does_part_b_coverage_cost:0", "label": true}
+{"sentence": "Everyone pays the standard Part B premium regardless of income.", "chunk_id": "medicare:how_much_does_part_b_coverage_cost:0", "label": false}
+{"sentence": "Medicare covers up to 20 acupuncture treatments in a 12-month period if you show improvement.", "chunk_id": "medicare:acupuncture:0", "label": true}
+{"sentence": "Medicare covers acupuncture for any type of chronic pain.", "chunk_id": "medicare:acupuncture:0", "label": false}
+{"sentence": "Plans can't charge more than $35 for a one-month supply of each Part D-covered insulin.", "chunk_id": "medicare:part_d_coverage_for_insulin:0", "label": true}
+{"sentence": "You must meet the Part D deductible before the $35 insulin cap applies.", "chunk_id": "medicare:part_d_coverage_for_insulin:0", "label": false}
+{"sentence": "In 2027, out-of-pocket costs for covered Part D drugs are capped at $2,000.", "chunk_id": "medicare:out_of_pocket_limit_on_drug_costs:0", "label": false}
