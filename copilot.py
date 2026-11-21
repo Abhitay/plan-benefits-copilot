@@ -79,17 +79,21 @@ class SemanticCache:
         self.store[scope] = (np.vstack([vecs, vec]), vals + [value])
 
 
+GROUP_CODES = ("CO-", "PR-", "OA-", "PI-", "CR-")  # X12 claim adjustment group codes
+
+
 def lookup_code(code, codes):
-    """Exact match only. 'CO-45' style group-code prefixes are stripped; nothing is ever fuzzy-matched."""
+    """Exact match only. An X12 group-code prefix ('CO-45') is stripped; nothing else is normalized
+    beyond case and whitespace, so 'N-130' or 'A002' get no match rather than a guess."""
     c = code.strip().upper()
-    keys = [c, c.split("-")[-1]] if "-" in c else [c]
+    keys = [c, c[3:]] if c.startswith(GROUP_CODES) else [c]
     hits = [(sys_, k, table[k]) for k in dict.fromkeys(keys) for sys_, table in codes.items() if k in table]
     return hits
 
 
 class Copilot:
-    def __init__(self, chunks, codes, cache_threshold=0.92, emb_cache=None, k=5):
-        self.index = Index(chunks, emb_cache)
+    def __init__(self, chunks, codes, cache_threshold=0.92, emb_cache=None, k=5, rrf_k=60):
+        self.index = Index(chunks, emb_cache, rrf_k)
         self.codes = codes
         self.cache = SemanticCache(cache_threshold)
         self.k = k
@@ -124,20 +128,22 @@ class Copilot:
         return self._complete(prompt, VERIFY_SYSTEM, Verdict).supported
 
     def generate(self, q, plan, ids):
+        name = PLANS[plan][1] if plan else "all loaded plan documents"
         ctx = "\n\n".join(f"[{cid}]\n{self.index.by_id[cid]['text']}" for cid in ids)
-        ans = self._complete(f"Plan: {PLANS[plan][1]}\n\nExcerpts:\n{ctx}\n\nQuestion: {q}", ANSWER_SYSTEM, Answer)
+        ans = self._complete(f"Plan: {name}\n\nExcerpts:\n{ctx}\n\nQuestion: {q}", ANSWER_SYSTEM, Answer)
         sents = []
         for s in ans.sentences:
             s.chunk_id = s.chunk_id.strip("[] ")  # models sometimes echo the brackets
             ok = s.chunk_id in ids and self.verify(s.text, self.index.by_id[s.chunk_id]["text"])
             sents.append({"text": s.text, "chunk_id": s.chunk_id, "supported": ok})
         kept = [f"{s['text']} [{s['chunk_id']}]" for s in sents if s["supported"]]
-        return (" ".join(kept) or NOT_FOUND.format(plan=PLANS[plan][1])), sents
+        return (" ".join(kept) or NOT_FOUND.format(plan=name)), sents
 
-    def answer(self, q, use_cache=True):
+    def answer(self, q, use_cache=True, router=True):
+        """router=False is the 'no router' baseline: everything goes to RAG over all documents."""
         t0, self.usage = time.perf_counter(), {}
         trace = {"query": q, "cache_hit": False, "retrieved": [], "sentences": []}
-        r = self.route(q)
+        r = self.route(q) if router else Route(intent="benefit_question")
         trace["route"] = r.model_dump()
         if r.intent == "code_lookup":
             lines = []

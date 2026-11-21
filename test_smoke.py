@@ -85,6 +85,8 @@ def test_code_lookup_is_exact():
     assert lookup_code("Z9999", codes) == []
     assert ("CARC", "45") in [h[:2] for h in lookup_code("CO-45", codes)]
     assert "terminated" in lookup_code("J1941", codes)[0][2]
+    assert lookup_code("N-130", codes) == []  # only X12 group codes (CO-, PR-, ...) are stripped
+    assert lookup_code("PR-1", codes)[0][:2] == ("CARC", "1")
 
 
 def test_code_answer_and_unknown_code(cp):
@@ -134,14 +136,36 @@ def test_ungrounded_sentence_is_dropped(cp, monkeypatch):
     assert t["answer"] == NOT_FOUND.format(plan=ingest.PLANS["njshbp_aetna_hmo10"][1])
 
 
+def test_no_router_baseline_searches_all_plans(cp):
+    t = cp.answer("What does HCPCS code A0021 mean?", use_cache=False, router=False)
+    assert t["route"]["intent"] == "benefit_question" and t["route"]["plan"] is None
+    assert len({cid.split(":")[0] for cid in cp.index.search("emergency room copay", None, 30, "bm25")}) > 1
+
+
+def test_bootstrap_ci_brackets_value():
+    s = run.boot(run.mean, [1, 0, 1, 1, 0, 1, 1, 1, 0, 1])
+    assert s["n"] == 10 and s["ci95"][0] <= s["value"] == 0.7 <= s["ci95"][1] and s["ci95"][1] - s["ci95"][0] > 0.2
+    d = run.boot(run.paired_diff, [1, 1, 1, 0], [1, 1, 1, 0])
+    assert d["value"] == 0 and d["ci95"] == [0, 0]
+
+
 def test_run_end_to_end(tmp_path):
     m = run.main(out_dir=tmp_path, emb_cache=None)
     saved = json.loads((tmp_path / "metrics.json").read_text())
-    assert saved["routing"]["n"] == sum(m["gold_n"].values()) >= 40
+    gold = run.jsonl("gold.jsonl")
+    assert len(gold) >= 55 and {g["split"] for g in gold} == {"dev", "test"}
+    assert sum(g["slice"] == "hard" for g in gold) >= 10
+    test_ids = set(saved["splits"]["gold"]["test"])
+    assert test_ids.isdisjoint(saved["splits"]["gold"]["dev"])
+    assert sum(sum(r) for r in saved["test"]["routing"]["confusion_matrix"]) == len(test_ids)  # test only
+    assert saved["config"]["top_k"] in run.TOPK_GRID and saved["config"]["rrf_k"] in run.RRF_GRID
     for mode in ["bm25", "dense", "hybrid", "hybrid_rerank"]:
-        assert 0 <= saved["retrieval"][mode]["recall@10"] <= 1
-    assert len(saved["cache"]["sweep"]) == len(run.THRESHOLDS)
-    assert all(p["false_hit_rate_cross_plan"] == 0 for p in saved["cache"]["sweep"])
-    assert saved["judge"]["n"] >= 15
-    for f in ["retrieval.png", "routing_confusion.png", "cache_sweep.png", "regressions.jsonl"]:
+        s = saved["test"]["retrieval"][mode]["recall@10"]
+        assert 0 <= s["ci95"][0] <= s["value"] <= s["ci95"][1] <= 1
+    assert "ci95" in saved["test"]["deltas"]["router_minus_no_router"]
+    assert saved["cache"]["scoped"]["cross_plan_false_hits_served"] == 0  # by construction
+    assert saved["cache"]["unscoped"]["cross_plan_false_hits_served"] > 0  # identical questions, other plan
+    assert saved["judge"]["agreement"]["n"] >= 15
+    assert "[" in (tmp_path / "summary.md").read_text()
+    for f in ["retrieval.png", "routing_confusion.png", "cache_sweep.png", "regressions.jsonl", "failures.md"]:
         assert (tmp_path / f).exists()

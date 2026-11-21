@@ -22,12 +22,14 @@ def unit(m):
 
 
 class Index:
-    def __init__(self, chunks, emb_cache=None):
+    def __init__(self, chunks, emb_cache=None, rrf_k=60):
         self.chunks = chunks
         self.by_id = {c["id"]: c for c in chunks}
-        self.rows = {}  # plan -> row indices into self.chunks
+        self.rrf_k = rrf_k
+        self.rows = {None: list(range(len(chunks)))}  # plan -> row indices; None = all documents (unscoped)
         for i, c in enumerate(chunks):
             self.rows.setdefault(c["plan"], []).append(i)
+        self._qvecs = {}  # eval-only memo so tuning sweeps don't re-embed the same question
         self.bm25 = {p: BM25Okapi([tokenize(chunks[i]["text"]) for i in rows]) for p, rows in self.rows.items()}
         self.emb = unit(self._embed_corpus([c["text"] for c in chunks], emb_cache))
 
@@ -44,6 +46,12 @@ class Index:
             np.savez(cache, key=key, emb=emb)
         return emb
 
+    def qvec(self, q):
+        """Memoized query embedding (the live path in copilot.py embeds fresh, so latency stays honest)."""
+        if q not in self._qvecs:
+            self._qvecs[q] = unit(llm.embed([q])[0])
+        return self._qvecs[q]
+
     def bm25_search(self, q, plan, k):
         rows = self.rows[plan]
         scores = self.bm25[plan].get_scores(tokenize(q))
@@ -51,15 +59,15 @@ class Index:
 
     def dense_search(self, q, plan, k, qvec=None):
         rows = self.rows[plan]
-        qvec = unit(llm.embed([q])[0]) if qvec is None else qvec
+        qvec = self.qvec(q) if qvec is None else qvec
         scores = self.emb[rows] @ qvec
         return [self.chunks[rows[i]]["id"] for i in np.argsort(-scores, kind="stable")[:k]]
 
-    def hybrid_search(self, q, plan, k, qvec=None, pool=50, rrf_k=60):
+    def hybrid_search(self, q, plan, k, qvec=None, pool=50):
         fused = {}
         for ranked in (self.bm25_search(q, plan, pool), self.dense_search(q, plan, pool, qvec)):
             for r, cid in enumerate(ranked):
-                fused[cid] = fused.get(cid, 0.0) + 1.0 / (rrf_k + r + 1)
+                fused[cid] = fused.get(cid, 0.0) + 1.0 / (self.rrf_k + r + 1)
         return sorted(fused, key=lambda c: -fused[c])[:k]
 
     def search(self, q, plan, k=10, mode="hybrid_rerank", qvec=None, pool=30):
