@@ -96,26 +96,53 @@ to `results/summary.md`, so numbers are pasted, never retyped.
 
 ### Results
 
-_Placeholders until `python run.py` runs with a real provider. The n column is the test-split count;
-these sample sizes are small, so read the CIs before the point estimates._
+One full run, held-out test split. The n column is the test-split count; these samples are small, so read
+the intervals before the point estimates. Proportions use Wilson 95% intervals (honest at 0/n and n/n);
+deltas and nDCG use a paired percentile bootstrap (1,000 resamples).
 
 | Metric (held-out test split) | n | Value [95% CI] |
 |---|---|---|
-| **Δ nDCG@10, hybrid+rerank − BM25** (paired) | 24 | – [–, –] |
-| **Δ recall@10, hybrid+rerank − BM25** (paired) | 24 | – [–, –] |
-| **Δ handled correctly, router − no router** (paired) | 37 | – [–, –] |
-| **Cross-plan false-hit rate, unscoped cache (baseline)** | 8 | – [–, –] |
-| nDCG@10, BM25 / hybrid+rerank, all | 24 | – [–, –] / – [–, –] |
-| nDCG@10, BM25 / hybrid+rerank, hard slice | 6 | – [–, –] / – [–, –] |
-| nDCG@10, BM25 / hybrid+rerank, Medicare (501 chunks) | 7 | – [–, –] / – [–, –] |
-| nDCG@10, BM25 / hybrid+rerank, SBC (easy: ~25 chunks per plan) | 17 | – [–, –] / – [–, –] |
-| Benefit answer accuracy, easy / hard | 18 / 6 | – [–, –] / – [–, –] |
-| Routing accuracy | 37 | – [–, –] |
-| Groundedness (supported sentences) | – questions | – [–, –] |
-| Cache hit rate / same-plan false-hit rate | 7 / 5 | – [–, –] / – [–, –] |
-| Judge agreement / Cohen's κ | 20 | – [–, –] / – [–, –] |
-| Latency p50 / p95 (s) | 37 | – [–, –] / – [–, –] |
-| Cross-plan false hits served, unscoped vs scoped | 8 | – vs 0 (scoped = 0 by construction) |
+| **Δ nDCG@10, hybrid+rerank − BM25** (paired) | 24 | 0.02 [-0.01, 0.06] |
+| **Δ recall@10, hybrid+rerank − BM25** (paired) | 24 | 0.00 [0.00, 0.00] |
+| **Δ handled correctly, router − no router** (paired) | 37 | 0.43 [0.27, 0.59] |
+| **Cross-plan false-hit rate, unscoped cache (baseline)** | 8 | 0.50 [0.22, 0.78] |
+| nDCG@10, BM25 / hybrid+rerank, all | 24 / 24 | 0.83 [0.74, 0.92] / 0.85 [0.76, 0.93] |
+| nDCG@10, BM25 / hybrid+rerank, hard slice | 6 / 6 | 0.74 [0.51, 0.94] / 0.78 [0.62, 0.95] |
+| nDCG@10, BM25 / hybrid+rerank, Medicare (501 chunks) | 7 / 7 | 0.90 [0.79, 1.00] / 0.89 [0.76, 1.00] |
+| nDCG@10, BM25 / hybrid+rerank, SBC (easy: ~25 chunks per plan) | 17 / 17 | 0.81 [0.69, 0.92] / 0.83 [0.71, 0.94] |
+| Benefit answer accuracy, easy / hard | 18 / 6 | 1.00 [0.82, 1.00] / 1.00 [0.61, 1.00] |
+| Routing accuracy | 37 | 1.00 [0.91, 1.00] |
+| Groundedness (supported sentences) | 26 | 1.00 [0.87, 1.00] |
+| Cache hit rate / same-plan false-hit rate | 7 / 5 | 0.00 [0.00, 0.35] / 0.00 [0.00, 0.43] |
+| Judge agreement / Cohen's κ | 20 / 20 | 1.00 [0.84, 1.00] / 1.00 [1.00, 1.00] |
+| Cross-plan false hits served, unscoped vs scoped | 8 | 4 vs 0 (scoped = 0 by construction) |
+| Latency | – | not measured: answers were replayed from stored agent outputs (see bridge.py) |
+
+Tuned on dev only: RRF k = 60, top-k = 8, cache threshold = 0.99.
+
+**How this run was produced.** No API key was used. Every `llm.complete` call was answered by Claude
+running as Claude Code agents, through the record-and-replay bridge in `bridge.py`: Claude Haiku for
+routing and citation checks (143 calls), Claude Sonnet for answer generation (74 calls), 217 calls in
+total, each stored with its model in `.bridge/answers/`. The agents saw only the request text (system
+prompt, user prompt, output schema), never the gold set. Embeddings are `BAAI/bge-small-en-v1.5` and the
+reranker is `cross-encoder/ms-marco-MiniLM-L-6-v2`, both off the shelf and run locally. `python run.py`
+replays the stored answers and reproduces these numbers exactly.
+
+**What the numbers say.**
+- **The router is the win.** Sending every question through RAG over all documents handles 57% of the
+  test questions; routing first handles all 37 (Δ +0.43, interval 0.27 to 0.59). The gap comes from
+  ambiguous and out-of-scope questions, and from code lookups that RAG can only paraphrase.
+- **Hybrid retrieval plus reranking barely beats BM25 here** (Δ nDCG@10 +0.02, interval crosses 0). These
+  documents are full of exact terms (copay, deductible, dollar amounts) that BM25 already matches. Plain
+  hybrid without the reranker scored 0.88 on the same questions.
+- **An embedding-only cache is unsafe with a small embedding model.** On dev, no threshold separated
+  paraphrases from same-plan near-misses ("ER copay" vs "urgent care copay"): every threshold that served
+  a paraphrase also served a wrong answer, so tuning switched the cache off (threshold 0.99, 0 hits). The
+  unscoped baseline also served 4 of 8 cross-plan pairs the wrong plan's answer; scoping by plan removes
+  that by construction.
+- **Perfect scores on a small set are not perfect systems.** Routing, answer accuracy, groundedness and
+  judge agreement are all 100% here, but with these n the intervals only say routing accuracy is likely
+  above 91% and hard-slice accuracy above 61%. Dev accuracy was 95% (20 of 21).
 
 Other breakdowns are in `metrics.json`: dense and plain hybrid modes, per-intent accuracy, the no-router
 accuracy, estimated tokens and LLM calls per query, and dev accuracy for reference. Figures:
@@ -156,32 +183,35 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 data/fetch.sh            # downloads the X12 code pages (not committed); other files are in data/raw
 pytest test_smoke.py     # works now: deterministic fakes stand in for llm.py
-python run.py            # needs llm.py wired
+python run.py            # replays the stored answers in .bridge/answers/ (or queues new requests)
 pytest                   # after a run, also replays results/regressions.jsonl
 ```
 
-### Wiring `llm.py`
+### How `llm.py` is wired
 
-Replace the three `NotImplementedError` bodies. `complete` must return a validated Pydantic object when
-`schema` is given:
+`complete` is a record-and-replay bridge, so the project runs without an API key:
 
-```python
-def complete(prompt, system=None, schema=None):
-    if schema is not None:
-        system = (system or "") + "\nReply with JSON only, matching this schema:\n" + json.dumps(schema.model_json_schema())
-    text = <your chat call>(system=system, user=prompt)   # or the provider's native structured output
-    return schema.model_validate_json(text) if schema else text
-
-def embed(texts):        return <your embedding call>(texts)          # list[list[float]]
-def rerank(query, docs): return <your reranker call>(query, docs)     # list[float], one per doc
+```bash
+python run.py                                    # replays stored answers; unanswered requests go to .bridge/pending/
+python bridge.py status                          # what is pending, grouped by prompt
+python bridge.py batch --model haiku --size 20   # pending requests -> .bridge/batches/*.json
+# an LLM answers each batch file into <batch>.out.json (here: Claude Code agents, one per batch)
+python bridge.py ingest                          # validates every answer against its schema, files it with its model
+python run.py                                    # repeat until nothing is pending
 ```
 
-Any provider works. If yours has no reranker, `rerank` can be a `complete` call that scores each doc.
-Corpus embeddings are cached in `data/processed/embeddings.npz`. Delete that file if you switch embedding
-models. `count_tokens` is a chars/4 estimate; swap in the provider's usage numbers for exact cost.
+A run usually takes three rounds (route, then generate, then verify each sentence). `embed` and `rerank`
+run locally with sentence-transformers. To use a paid API instead, replace the body of `complete` with a
+real chat call that returns a validated Pydantic object when `schema` is given; nothing else changes.
+Corpus embeddings are cached in `data/processed/embeddings.npz`; delete it if you switch embedding models.
+`count_tokens` is a chars/4 estimate.
 
 ## Caveats
 
+- **The model answers came from Claude agents, not an API.** They followed the same system prompts and
+  schemas an API call would get, but there is no sampling temperature, no API latency and no billed token
+  count, so latency is not reported and cost is a chars/4 estimate. Claude also helped draft the gold
+  labels, so same-family agreement may flatter the judge and the answers.
 - **Small eval.** The test split has 37 questions (24 benefit), 20 cache pairs and 20 judge labels. The CIs
   will be wide; a delta whose CI crosses 0 is not evidence either way.
 - **Gold labels were drafted by one person, with AI help**, from the source text. They have not been
@@ -197,7 +227,9 @@ models. `count_tokens` is a chars/4 estimate; swap in the provider's usage numbe
 ## Layout
 
 ```
-llm.py             the only provider-facing file (3 stubs + token estimate)
+llm.py             the only model-facing file: replayed complete, local embed and rerank
+bridge.py          record-and-replay bridge: status, batch, ingest
+.bridge/answers/   every stored model answer, with the model that wrote it
 ingest.py          PDFs/code lists → chunks.jsonl + codes.json
 retrieve.py        BM25, dense, RRF, rerank; always scoped to one plan
 copilot.py         router, code lookup, cache, generation, groundedness check

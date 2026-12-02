@@ -4,3 +4,5 @@ __pycache__/
 data/raw/x12_*.html
 data/processed/codes.json
 data/processed/embeddings.npz
+.bridge/pending/
+.bridge/batches/

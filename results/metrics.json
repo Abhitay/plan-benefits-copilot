@@ -1,0 +1,1139 @@
+{
+  "corpus": {
+    "chunks": 580,
+    "codes": {
+      "HCPCS": 8770,
+      "CARC": 408,
+      "RARC": 1225
+    }
+  },
+  "splits": {
+    "gold": {
+      "dev": [
+        "m02",
+        "m04",
+        "m07",
+        "m09",
+        "c02",
+        "c04",
+        "n02",
+        "n04",
+        "j02",
+        "j04",
+        "k02",
+        "k04",
+        "k07",
+        "a02",
+        "a04",
+        "o02",
+        "o04",
+        "h04",
+        "h07",
+        "h09",
+        "h11"
+      ],
+      "test": [
+        "m01",
+        "m03",
+        "m05",
+        "m06",
+        "m08",
+        "m10",
+        "c01",
+        "c03",
+        "c05",
+        "c06",
+        "n01",
+        "n03",
+        "n05",
+        "n06",
+        "j01",
+        "j03",
+        "j05",
+        "j06",
+        "k01",
+        "k03",
+        "k05",
+        "k06",
+        "a01",
+        "a03",
+        "a05",
+        "o01",
+        "o03",
+        "o05",
+        "h01",
+        "h02",
+        "h03",
+        "h05",
+        "h06",
+        "h08",
+        "h10",
+        "h12",
+        "h13"
+      ]
+    },
+    "cache_pairs": {
+      "dev": 12,
+      "test": 20
+    },
+    "judge_labels": {
+      "n": 20,
+      "note": "nothing is tuned on these; all are held out"
+    }
+  },
+  "config": {
+    "rrf_k": 60,
+    "top_k": 8,
+    "cache_threshold": 0.99,
+    "rules": {
+      "rrf_k": "max dev hybrid nDCG@10",
+      "top_k": "smallest k with dev context recall within 0.02 of k=8",
+      "cache_threshold": "max dev (hit rate - same-plan false-hit rate); ties -> stricter"
+    },
+    "grid": {
+      "rrf_k": {
+        "60": {
+          "dev_hybrid_ndcg@10": 0.8499775202024507
+        },
+        "10": {
+          "dev_hybrid_ndcg@10": 0.8499775202024507
+        },
+        "30": {
+          "dev_hybrid_ndcg@10": 0.8499775202024507
+        },
+        "100": {
+          "dev_hybrid_ndcg@10": 0.8499775202024507
+        }
+      },
+      "top_k": {
+        "3": {
+          "dev_context_recall": 0.9230769230769231
+        },
+        "5": {
+          "dev_context_recall": 0.9230769230769231
+        },
+        "8": {
+          "dev_context_recall": 0.9615384615384616
+        }
+      },
+      "cache_threshold": {
+        "0.99": {
+          "dev_hit_rate": 0.0,
+          "dev_same_plan_false_hit": 0.0,
+          "youden_j": 0.0
+        },
+        "0.98": {
+          "dev_hit_rate": 0.0,
+          "dev_same_plan_false_hit": 0.0,
+          "youden_j": 0.0
+        },
+        "0.96": {
+          "dev_hit_rate": 0.0,
+          "dev_same_plan_false_hit": 0.0,
+          "youden_j": 0.0
+        },
+        "0.94": {
+          "dev_hit_rate": 0.2,
+          "dev_same_plan_false_hit": 0.6666666666666666,
+          "youden_j": -0.4666666666666666
+        },
+        "0.92": {
+          "dev_hit_rate": 0.4,
+          "dev_same_plan_false_hit": 1.0,
+          "youden_j": -0.6
+        },
+        "0.9": {
+          "dev_hit_rate": 0.4,
+          "dev_same_plan_false_hit": 1.0,
+          "youden_j": -0.6
+        },
+        "0.88": {
+          "dev_hit_rate": 0.4,
+          "dev_same_plan_false_hit": 1.0,
+          "youden_j": -0.6
+        },
+        "0.85": {
+          "dev_hit_rate": 0.8,
+          "dev_same_plan_false_hit": 1.0,
+          "youden_j": -0.19999999999999996
+        },
+        "0.8": {
+          "dev_hit_rate": 1.0,
+          "dev_same_plan_false_hit": 1.0,
+          "youden_j": 0.0
+        }
+      }
+    }
+  },
+  "test": {
+    "routing": {
+      "labels": [
+        "code_lookup",
+        "benefit_question",
+        "ambiguous",
+        "out_of_scope"
+      ],
+      "confusion_matrix": [
+        [
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          24,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3
+        ]
+      ],
+      "accuracy": {
+        "value": 1.0,
+        "ci95": [
+          0.9059390425448564,
+          1.0
+        ],
+        "n": 37,
+        "method": "wilson"
+      }
+    },
+    "answer_accuracy": {
+      "all": {
+        "value": 1.0,
+        "ci95": [
+          0.9059390425448564,
+          1.0
+        ],
+        "n": 37,
+        "method": "wilson"
+      },
+      "by_intent": {
+        "code_lookup": {
+          "value": 1.0,
+          "ci95": [
+            0.6096569663469354,
+            0.9999999999999999
+          ],
+          "n": 6,
+          "method": "wilson"
+        },
+        "benefit_question": {
+          "value": 1.0,
+          "ci95": [
+            0.8620194241710247,
+            1.0
+          ],
+          "n": 24,
+          "method": "wilson"
+        },
+        "ambiguous": {
+          "value": 1.0,
+          "ci95": [
+            0.5100999795960008,
+            1.0
+          ],
+          "n": 4,
+          "method": "wilson"
+        },
+        "out_of_scope": {
+          "value": 1.0,
+          "ci95": [
+            0.43849391955098227,
+            1.0
+          ],
+          "n": 3,
+          "method": "wilson"
+        }
+      },
+      "by_slice": {
+        "easy": {
+          "value": 1.0,
+          "ci95": [
+            0.8793527963418923,
+            1.0
+          ],
+          "n": 28,
+          "method": "wilson"
+        },
+        "hard": {
+          "value": 1.0,
+          "ci95": [
+            0.7008472464490407,
+            1.0
+          ],
+          "n": 9,
+          "method": "wilson"
+        }
+      },
+      "benefit_by_slice": {
+        "easy": {
+          "value": 1.0,
+          "ci95": [
+            0.8241154494176252,
+            1.0
+          ],
+          "n": 18,
+          "method": "wilson"
+        },
+        "hard": {
+          "value": 1.0,
+          "ci95": [
+            0.6096569663469354,
+            0.9999999999999999
+          ],
+          "n": 6,
+          "method": "wilson"
+        }
+      }
+    },
+    "context_recall": {
+      "value": 1.0,
+      "ci95": [
+        0.8620194241710247,
+        1.0
+      ],
+      "n": 24,
+      "method": "wilson"
+    },
+    "groundedness": {
+      "value": 1.0,
+      "ci95": [
+        0.8712669561953784,
+        1.0
+      ],
+      "n": 26,
+      "method": "wilson",
+      "n_questions": 24,
+      "note": "supported / generated sentences; n = sentences (Wilson interval)"
+    },
+    "latency_s": {
+      "p50": {
+        "value": 0.09258450000197627,
+        "ci95": [
+          0.000618958001723513,
+          0.10469685900243345
+        ],
+        "n": 37
+      },
+      "p95": {
+        "value": 0.1552725165965967,
+        "ci95": [
+          0.12329848361550813,
+          0.15969804199994542
+        ],
+        "n": 37
+      }
+    },
+    "cost_per_query": {
+      "code_lookup": {
+        "embed": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.3903430336530645
+          ],
+          "n": 6,
+          "method": "wilson"
+        },
+        "llm_calls": {
+          "value": 1.0,
+          "ci95": [
+            0.6096569663469354,
+            0.9999999999999999
+          ],
+          "n": 6,
+          "method": "wilson"
+        },
+        "llm_in": {
+          "value": 260.1666666666667,
+          "ci95": [
+            258.0,
+            262.50416666666666
+          ],
+          "n": 6
+        },
+        "llm_out": {
+          "value": 12.833333333333334,
+          "ci95": [
+            12.5,
+            13.0
+          ],
+          "n": 6
+        },
+        "rerank": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.3903430336530645
+          ],
+          "n": 6,
+          "method": "wilson"
+        }
+      },
+      "benefit_question": {
+        "embed": {
+          "value": 20.083333333333332,
+          "ci95": [
+            18.791666666666668,
+            21.375
+          ],
+          "n": 24
+        },
+        "llm_calls": {
+          "value": 3.0833333333333335,
+          "ci95": [
+            3.0,
+            3.2083333333333335
+          ],
+          "n": 24
+        },
+        "llm_in": {
+          "value": 2154.5416666666665,
+          "ci95": [
+            2017.11875,
+            2293.4052083333336
+          ],
+          "n": 24
+        },
+        "llm_out": {
+          "value": 63.666666666666664,
+          "ci95": [
+            58.58229166666667,
+            70.125
+          ],
+          "n": 24
+        },
+        "rerank": {
+          "value": 5027.75,
+          "ci95": [
+            4590.244791666667,
+            5489.595833333334
+          ],
+          "n": 24
+        }
+      },
+      "ambiguous": {
+        "embed": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.48990002040399916
+          ],
+          "n": 4,
+          "method": "wilson"
+        },
+        "llm_calls": {
+          "value": 1.0,
+          "ci95": [
+            0.5100999795960008,
+            1.0
+          ],
+          "n": 4,
+          "method": "wilson"
+        },
+        "llm_in": {
+          "value": 261.75,
+          "ci95": [
+            259.25,
+            263.5
+          ],
+          "n": 4
+        },
+        "llm_out": {
+          "value": 11.0,
+          "ci95": [
+            11.0,
+            11.0
+          ],
+          "n": 4
+        },
+        "rerank": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.48990002040399916
+          ],
+          "n": 4,
+          "method": "wilson"
+        }
+      },
+      "out_of_scope": {
+        "embed": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.5615060804490177
+          ],
+          "n": 3,
+          "method": "wilson"
+        },
+        "llm_calls": {
+          "value": 1.0,
+          "ci95": [
+            0.43849391955098227,
+            1.0
+          ],
+          "n": 3,
+          "method": "wilson"
+        },
+        "llm_in": {
+          "value": 261.6666666666667,
+          "ci95": [
+            260.0,
+            263.0
+          ],
+          "n": 3
+        },
+        "llm_out": {
+          "value": 12.0,
+          "ci95": [
+            12.0,
+            12.0
+          ],
+          "n": 3
+        },
+        "rerank": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.5615060804490177
+          ],
+          "n": 3,
+          "method": "wilson"
+        }
+      }
+    },
+    "token_note": "token counts are llm.count_tokens estimates (chars/4 unless you replace it)",
+    "retrieval": {
+      "bm25": {
+        "recall@10": {
+          "value": 1.0,
+          "ci95": [
+            0.8620194241710247,
+            1.0
+          ],
+          "n": 24,
+          "method": "wilson"
+        },
+        "ndcg@10": {
+          "value": 0.8337493885109031,
+          "ci95": [
+            0.7418356173234518,
+            0.9202589860138185
+          ],
+          "n": 24
+        }
+      },
+      "dense": {
+        "recall@10": {
+          "value": 1.0,
+          "ci95": [
+            0.8620194241710247,
+            1.0
+          ],
+          "n": 24,
+          "method": "wilson"
+        },
+        "ndcg@10": {
+          "value": 0.8362336355686203,
+          "ci95": [
+            0.7360936187724118,
+            0.9169254311542901
+          ],
+          "n": 24
+        }
+      },
+      "hybrid": {
+        "recall@10": {
+          "value": 1.0,
+          "ci95": [
+            0.8620194241710247,
+            1.0
+          ],
+          "n": 24,
+          "method": "wilson"
+        },
+        "ndcg@10": {
+          "value": 0.8754172078682257,
+          "ci95": [
+            0.7901681553055678,
+            0.9452357013186954
+          ],
+          "n": 24
+        }
+      },
+      "hybrid_rerank": {
+        "recall@10": {
+          "value": 1.0,
+          "ci95": [
+            0.8620194241710247,
+            1.0
+          ],
+          "n": 24,
+          "method": "wilson"
+        },
+        "ndcg@10": {
+          "value": 0.8520740581628378,
+          "ci95": [
+            0.7578392583612586,
+            0.9309981190773894
+          ],
+          "n": 24
+        }
+      },
+      "by_doc": {
+        "medicare": {
+          "bm25": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6456611570247934,
+                1.0
+              ],
+              "n": 7,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8964244928301387,
+              "ci95": [
+                0.7851717257164788,
+                1.0
+              ],
+              "n": 7
+            }
+          },
+          "dense": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6456611570247934,
+                1.0
+              ],
+              "n": 7,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.884775200516753,
+              "ci95": [
+                0.7419180576596102,
+                1.0
+              ],
+              "n": 7
+            }
+          },
+          "hybrid": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6456611570247934,
+                1.0
+              ],
+              "n": 7,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.9562037719453244,
+              "ci95": [
+                0.8686113158359732,
+                1.0
+              ],
+              "n": 7
+            }
+          },
+          "hybrid_rerank": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6456611570247934,
+                1.0
+              ],
+              "n": 7,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8948668746532273,
+              "ci95": [
+                0.7634781904892005,
+                1.0
+              ],
+              "n": 7
+            }
+          }
+        },
+        "sbc": {
+          "bm25": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8156763396284354,
+                1.0
+              ],
+              "n": 17,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8079419926147473,
+              "ci95": [
+                0.6907916731435304,
+                0.9168362155489201
+              ],
+              "n": 17
+            }
+          },
+          "dense": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8156763396284354,
+                1.0
+              ],
+              "n": 17,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8162459323546833,
+              "ci95": [
+                0.6922461298311647,
+                0.92309035677743
+              ],
+              "n": 17
+            }
+          },
+          "hybrid": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8156763396284354,
+                1.0
+              ],
+              "n": 17,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8421521520717734,
+              "ci95": [
+                0.7317427780982738,
+                0.9372005673012681
+              ],
+              "n": 17
+            }
+          },
+          "hybrid_rerank": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8156763396284354,
+                1.0
+              ],
+              "n": 17,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.834453486666795,
+              "ci95": [
+                0.7126628223045831,
+                0.9386119860583048
+              ],
+              "n": 17
+            }
+          }
+        }
+      },
+      "by_slice": {
+        "easy": {
+          "bm25": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8241154494176252,
+                1.0
+              ],
+              "n": 18,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.865026107081784,
+              "ci95": [
+                0.7664738579714635,
+                0.9589921948412731
+              ],
+              "n": 18
+            }
+          },
+          "dense": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8241154494176252,
+                1.0
+              ],
+              "n": 18,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8396845190492613,
+              "ci95": [
+                0.7140554718659908,
+                0.9406026237705785
+              ],
+              "n": 18
+            }
+          },
+          "hybrid": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8241154494176252,
+                1.0
+              ],
+              "n": 18,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8992031573138161,
+              "ci95": [
+                0.7990755551001281,
+                0.979113917777991
+              ],
+              "n": 18
+            }
+          },
+          "hybrid_rerank": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.8241154494176252,
+                1.0
+              ],
+              "n": 18,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8753528329050464,
+              "ci95": [
+                0.7675341655586145,
+                0.9624642309549293
+              ],
+              "n": 18
+            }
+          }
+        },
+        "hard": {
+          "bm25": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6096569663469354,
+                0.9999999999999999
+              ],
+              "n": 6,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.7399192327982611,
+              "ci95": [
+                0.511740858393504,
+                0.937341753333973
+              ],
+              "n": 6
+            }
+          },
+          "dense": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6096569663469354,
+                0.9999999999999999
+              ],
+              "n": 6,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8258809851266977,
+              "ci95": [
+                0.692441461309548,
+                0.9489044006028785
+              ],
+              "n": 6
+            }
+          },
+          "hybrid": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6096569663469354,
+                0.9999999999999999
+              ],
+              "n": 6,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.8040593595314548,
+              "ci95": [
+                0.6373926928647881,
+                0.9489044006028785
+              ],
+              "n": 6
+            }
+          },
+          "hybrid_rerank": {
+            "recall@10": {
+              "value": 1.0,
+              "ci95": [
+                0.6096569663469354,
+                0.9999999999999999
+              ],
+              "n": 6,
+              "method": "wilson"
+            },
+            "ndcg@10": {
+              "value": 0.7822377339362118,
+              "ci95": [
+                0.6155710672695451,
+                0.9489044006028785
+              ],
+              "n": 6
+            }
+          }
+        }
+      }
+    },
+    "no_router_answer_accuracy": {
+      "value": 0.5675675675675675,
+      "ci95": [
+        0.40913906334200717,
+        0.713285131596487
+      ],
+      "n": 37,
+      "method": "wilson"
+    },
+    "deltas": {
+      "hybrid_rerank_minus_bm25": {
+        "recall@10": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 24
+        },
+        "ndcg@10": {
+          "value": 0.01832466965193456,
+          "ci95": [
+            -0.014270969966066284,
+            0.057154936364612455
+          ],
+          "n": 24
+        }
+      },
+      "router_minus_no_router": {
+        "value": 0.43243243243243246,
+        "ci95": [
+          0.2702702702702703,
+          0.5945945945945946
+        ],
+        "n": 37
+      },
+      "no_router_note": "no router = every question goes to RAG over all documents; for ambiguous and out-of-scope questions any decline counts as handled (generous to the baseline)"
+    }
+  },
+  "dev_for_reference": {
+    "answer_accuracy": {
+      "value": 0.9523809523809523,
+      "ci95": [
+        0.7733018341376452,
+        0.9915442305280766
+      ],
+      "n": 21,
+      "method": "wilson"
+    }
+  },
+  "cache": {
+    "threshold": 0.99,
+    "scoped": {
+      "hit_rate": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.35433884297520657
+        ],
+        "n": 7,
+        "method": "wilson"
+      },
+      "false_hit_rate_same_plan": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.43449149475208104
+        ],
+        "n": 5,
+        "method": "wilson"
+      },
+      "false_hit_rate_cross_plan": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.3244156195108769
+        ],
+        "n": 8,
+        "method": "wilson"
+      },
+      "cross_plan_false_hits_served": 0,
+      "note": "cross-plan false hits are 0 by construction (the plan is part of the cache key)"
+    },
+    "unscoped": {
+      "hit_rate": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.35433884297520657
+        ],
+        "n": 7,
+        "method": "wilson"
+      },
+      "false_hit_rate_same_plan": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.43449149475208104
+        ],
+        "n": 5,
+        "method": "wilson"
+      },
+      "false_hit_rate_cross_plan": {
+        "value": 0.5,
+        "ci95": [
+          0.21521252682444186,
+          0.7847874731755582
+        ],
+        "n": 8,
+        "method": "wilson"
+      },
+      "cross_plan_false_hits_served": 4
+    },
+    "sweep": [
+      {
+        "threshold": 0.8,
+        "scoped_pos": 1.0,
+        "scoped_same_plan": 1.0,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 1.0,
+        "unscoped_same_plan": 1.0,
+        "unscoped_cross_plan": 0.625
+      },
+      {
+        "threshold": 0.85,
+        "scoped_pos": 0.7142857142857143,
+        "scoped_same_plan": 1.0,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.7142857142857143,
+        "unscoped_same_plan": 1.0,
+        "unscoped_cross_plan": 0.5
+      },
+      {
+        "threshold": 0.88,
+        "scoped_pos": 0.7142857142857143,
+        "scoped_same_plan": 0.6,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.7142857142857143,
+        "unscoped_same_plan": 0.6,
+        "unscoped_cross_plan": 0.5
+      },
+      {
+        "threshold": 0.9,
+        "scoped_pos": 0.5714285714285714,
+        "scoped_same_plan": 0.4,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.5714285714285714,
+        "unscoped_same_plan": 0.4,
+        "unscoped_cross_plan": 0.5
+      },
+      {
+        "threshold": 0.92,
+        "scoped_pos": 0.5714285714285714,
+        "scoped_same_plan": 0.4,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.5714285714285714,
+        "unscoped_same_plan": 0.4,
+        "unscoped_cross_plan": 0.5
+      },
+      {
+        "threshold": 0.94,
+        "scoped_pos": 0.5714285714285714,
+        "scoped_same_plan": 0.4,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.5714285714285714,
+        "unscoped_same_plan": 0.4,
+        "unscoped_cross_plan": 0.5
+      },
+      {
+        "threshold": 0.96,
+        "scoped_pos": 0.0,
+        "scoped_same_plan": 0.2,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.0,
+        "unscoped_same_plan": 0.2,
+        "unscoped_cross_plan": 0.5
+      },
+      {
+        "threshold": 0.98,
+        "scoped_pos": 0.0,
+        "scoped_same_plan": 0.0,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.0,
+        "unscoped_same_plan": 0.0,
+        "unscoped_cross_plan": 0.5
+      },
+      {
+        "threshold": 0.99,
+        "scoped_pos": 0.0,
+        "scoped_same_plan": 0.0,
+        "scoped_cross_plan": 0.0,
+        "unscoped_pos": 0.0,
+        "unscoped_same_plan": 0.0,
+        "unscoped_cross_plan": 0.5
+      }
+    ]
+  },
+  "judge": {
+    "agreement": {
+      "value": 1.0,
+      "ci95": [
+        0.8388698745050667,
+        1.0
+      ],
+      "n": 20,
+      "method": "wilson"
+    },
+    "cohen_kappa": {
+      "value": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "n": 20
+    },
+    "disagreements": []
+  },
+  "models": {
+    "complete": "Claude Sonnet / Haiku via Claude Code agents (record-and-replay; see bridge.py)",
+    "embed": "BAAI/bge-small-en-v1.5",
+    "rerank": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "answers_by_model": {
+      "haiku": 143,
+      "sonnet": 74
+    }
+  }
+}

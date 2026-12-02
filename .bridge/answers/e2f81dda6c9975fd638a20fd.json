@@ -1,0 +1,1 @@
+{"output": {"sentences": [{"text": "The overall deductible is $500 / individual or $1,000 / family.", "chunk_id": "cms_sample_ppo:deductible:0"}, {"text": "There is also a separate $300 deductible for prescription drug coverage.", "chunk_id": "cms_sample_ppo:other_deductibles:0"}]}, "model": "sonnet"}

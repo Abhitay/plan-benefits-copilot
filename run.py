@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 import ingest
+import llm
 from copilot import INTENTS, NOT_FOUND, Copilot, SemanticCache
 from retrieve import MODES
 
@@ -33,12 +34,23 @@ def jsonl(name):
 
 # ---------- statistics ----------
 
+def wilson(k, n, z=1.96):
+    """Wilson score 95% interval for k successes out of n. Unlike a bootstrap it stays honest at 0/n and n/n."""
+    p, d = k / n, 1 + z * z / n
+    c, h = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return [max(0.0, c - h), min(1.0, c + h)]
+
+
 def boot(stat, *cols):
-    """Point estimate + percentile bootstrap 95% CI. Columns are resampled together (paired)."""
+    """Point estimate + 95% CI. Proportions (the mean of one 0/1 column) get a Wilson interval; everything
+    else gets a percentile bootstrap that resamples the columns together (paired)."""
     cols = [np.asarray(c, dtype=float) for c in cols]
     n = len(cols[0])
     if n == 0:
         return {"value": None, "ci95": None, "n": 0}
+    if stat is mean and len(cols) == 1 and np.isin(cols[0], (0, 1)).all():
+        k = float(cols[0].sum())
+        return {"value": k / n, "ci95": wilson(k, n), "n": n, "method": "wilson"}
     idx = np.random.default_rng(0).integers(0, n, (B, n))
     with np.errstate(invalid="ignore", divide="ignore"):
         bs = np.array([stat(*(c[i] for c in cols)) for i in idx], dtype=float)
@@ -168,7 +180,10 @@ def correct(g, answer, router=True):
 def run_e2e(cp, gold, router=True):
     traces = []
     for g in gold:
-        t = cp.answer(g["query"], use_cache=False, router=router)  # the cache is measured on its own
+        try:
+            t = cp.answer(g["query"], use_cache=False, router=router)  # the cache is measured on its own
+        except llm.Pending:  # answered by the next bridge round (see bridge.py)
+            continue
         t.update(gold_id=g["id"], split=g["split"], slice=g["slice"], intent=g["intent"])
         t["correct_route"] = t["route"]["intent"] == g["intent"] and (
             g["intent"] != "benefit_question" or t["route"]["plan"] == g["plan"])
@@ -198,10 +213,9 @@ def summarize(traces, gold):
         },
         "context_recall": boot(mean, [recall(t["retrieved"], by_id[t["gold_id"]]["relevant"]) for t in traces
                                       if t["intent"] == "benefit_question" and t["retrieved"]]),
-        "groundedness": dict(boot(ratio, [sum(s["supported"] for s in t["sentences"]) for t in rag],
-                                  [len(t["sentences"]) for t in rag]),
-                             n_sentences=sum(len(t["sentences"]) for t in rag),
-                             note="supported / generated sentences; n = questions (resampled by question)"),
+        "groundedness": dict(boot(mean, [float(s["supported"]) for t in rag for s in t["sentences"]]),
+                             n_questions=len(rag),
+                             note="supported / generated sentences; n = sentences (Wilson interval)"),
         "latency_s": {"p50": boot(lambda x: np.percentile(x, 50), lat), "p95": boot(lambda x: np.percentile(x, 95), lat)},
         "cost_per_query": {i: {k: boot(mean, [t["usage"].get(k, 0) for t in traces if t["intent"] == i])
                                for k in usage_keys} for i in INTENTS},
@@ -210,10 +224,25 @@ def summarize(traces, gold):
 
 
 def eval_judge(cp, labels):
-    pred = np.array([cp.verify(l["sentence"], cp.index.by_id[l["chunk_id"]]["text"]) for l in labels], dtype=float)
+    pred = []
+    for l in labels:
+        try:
+            pred.append(cp.verify(l["sentence"], cp.index.by_id[l["chunk_id"]]["text"]))
+        except llm.Pending:
+            pred.append(None)
+    if None in pred:
+        return None
+    pred = np.array(pred, dtype=float)
     gold = np.array([l["label"] for l in labels], dtype=float)
-    return {"agreement": boot(lambda p, g: (p == g).mean(), pred, gold), "cohen_kappa": boot(kappa, pred, gold),
+    return {"agreement": boot(mean, (pred == gold).astype(float)), "cohen_kappa": boot(kappa, pred, gold),
             "disagreements": [dict(l, judge=bool(p)) for l, p in zip(labels, pred) if p != l["label"]]}
+
+
+def answer_models():
+    """How many stored LLM answers each model wrote (the bridge records it per answer)."""
+    from collections import Counter
+    from bridge import ANSWERS
+    return dict(Counter(json.loads(f.read_text())["model"] for f in ANSWERS.glob("*.json")))
 
 
 # ---------- failures ----------
@@ -304,7 +333,6 @@ def summary_md(m):
         ("Groundedness (supported sentences)", t["groundedness"]),
         ("Cache hit rate / same-plan false-hit rate", (c["scoped"]["hit_rate"], c["scoped"]["false_hit_rate_same_plan"])),
         ("Judge agreement / Cohen's κ", (m["judge"]["agreement"], m["judge"]["cohen_kappa"])),
-        ("Latency p50 / p95 (s)", (t["latency_s"]["p50"], t["latency_s"]["p95"])),
     ]
     out = ["| Metric (held-out test split) | n | Value [95% CI] |", "|---|---|---|"]
     for name, s in rows:
@@ -313,6 +341,7 @@ def summary_md(m):
     out.append(f"| Cross-plan false hits served, unscoped vs scoped | {c['unscoped']['false_hit_rate_cross_plan']['n']} "
                f"| {c['unscoped']['cross_plan_false_hits_served']} vs {c['scoped']['cross_plan_false_hits_served']} "
                "(scoped = 0 by construction) |")
+    out.append("| Latency | – | not measured: answers were replayed from stored agent outputs (see bridge.py) |")
     cfg = m["config"]
     out.append(f"\nTuned on dev only: RRF k = {cfg['rrf_k']}, top-k = {cfg['top_k']}, "
                f"cache threshold = {cfg['cache_threshold']}.")
@@ -370,6 +399,7 @@ def figures(m, out):
 def main(out_dir="results", emb_cache=ingest.OUT / "embeddings.npz"):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    llm.MISSES.clear()
     chunks, codes = ingest.load()
     cp = Copilot(chunks, codes, emb_cache=emb_cache)
     gold, pairs, labels = jsonl("gold.jsonl"), jsonl("cache_pairs.jsonl"), jsonl("judge_labels.jsonl")
@@ -396,6 +426,10 @@ def main(out_dir="results", emb_cache=ingest.OUT / "embeddings.npz"):
     traces = run_e2e(cp, gold)  # dev too, so the regression export covers every item; headline = test only
     test_tr = [t for t in traces if t["split"] == "test"]
     no_router = run_e2e(cp, test, router=False)
+    judge = eval_judge(cp, labels)
+    if llm.pending_count():
+        print(f"{llm.pending_count()} LLM requests pending: answer them (python bridge.py status), then rerun.")
+        return None
     m["test"] = summarize(test_tr, gold)
     m["test"]["retrieval"] = retrieval
     m["test"]["no_router_answer_accuracy"] = boot(mean, [t["correct_answer"] for t in no_router])
@@ -409,7 +443,9 @@ def main(out_dir="results", emb_cache=ingest.OUT / "embeddings.npz"):
     }
     m["dev_for_reference"] = {"answer_accuracy": boot(mean, [t["correct_answer"] for t in traces if t["split"] == "dev"])}
     m["cache"] = eval_cache(cp, split(pairs, "test"))
-    m["judge"] = eval_judge(cp, labels)
+    m["judge"] = judge
+    m["models"] = {"complete": llm.COMPLETE_MODEL, "embed": llm.EMBED_MODEL, "rerank": llm.RERANK_MODEL,
+                   "answers_by_model": answer_models()}
 
     fails = failures(traces, gold, cp.k)
     (out / "metrics.json").write_text(json.dumps(m, indent=2))

@@ -131,11 +131,16 @@ class Copilot:
         name = PLANS[plan][1] if plan else "all loaded plan documents"
         ctx = "\n\n".join(f"[{cid}]\n{self.index.by_id[cid]['text']}" for cid in ids)
         ans = self._complete(f"Plan: {name}\n\nExcerpts:\n{ctx}\n\nQuestion: {q}", ANSWER_SYSTEM, Answer)
-        sents = []
+        sents, waiting = [], False
         for s in ans.sentences:
             s.chunk_id = s.chunk_id.strip("[] ")  # models sometimes echo the brackets
-            ok = s.chunk_id in ids and self.verify(s.text, self.index.by_id[s.chunk_id]["text"])
+            try:  # queue every sentence's check before giving up, so one bridge round answers them all
+                ok = s.chunk_id in ids and self.verify(s.text, self.index.by_id[s.chunk_id]["text"])
+            except llm.Pending:
+                waiting, ok = True, False
             sents.append({"text": s.text, "chunk_id": s.chunk_id, "supported": ok})
+        if waiting:
+            raise llm.Pending("verify")
         kept = [f"{s['text']} [{s['chunk_id']}]" for s in sents if s["supported"]]
         return (" ".join(kept) or NOT_FOUND.format(plan=name)), sents
 

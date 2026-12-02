@@ -1,0 +1,1 @@
+{"output": {"sentences": [{"text": "On the NY State Employees HMO 210, the emergency room care copay is $100 copay, waived if admitted as an inpatient.", "chunk_id": "nyship_hmo210:emergency:0"}, {"text": "On the NJ SHBP Aetna Select HMO 10, emergency room care is $85 copay/visit, deductible doesn't apply.", "chunk_id": "njshbp_aetna_hmo10:emergency:0"}]}, "model": "sonnet"}

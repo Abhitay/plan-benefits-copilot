@@ -1,0 +1,1 @@
+{"output": {"sentences": [{"text": "Medicare covers up to 12 acupuncture visits in 90 days for chronic low back pain.", "chunk_id": "medicare:acupuncture:0"}, {"text": "If you show improvement, Medicare covers an additional 8 sessions, for a maximum of 20 acupuncture treatments in a 12-month period.", "chunk_id": "medicare:acupuncture:0"}]}, "model": "sonnet"}

@@ -70,11 +70,18 @@ def cp():
         return Copilot(chunks, codes)
 
 
-def test_llm_unwired_raises(monkeypatch):
-    monkeypatch.undo()  # the real, unwired llm.py
-    for call in (lambda: llm.complete("hi"), lambda: llm.embed(["hi"]), lambda: llm.rerank("q", ["d"])):
-        with pytest.raises(NotImplementedError):
-            call()
+def test_unanswered_request_goes_pending(monkeypatch, tmp_path):
+    monkeypatch.undo()  # the real llm.py, not the fakes
+    monkeypatch.setattr(llm, "MISSES", set())
+    monkeypatch.setattr(llm, "PENDING", tmp_path / "pending")
+    monkeypatch.setattr(llm, "ANSWERS", tmp_path / "answers")
+    with pytest.raises(llm.Pending):
+        llm.complete("hi", system="test")
+    assert llm.pending_count() == 1
+    req = json.loads(next((tmp_path / "pending").glob("*.json")).read_text())
+    (tmp_path / "answers").mkdir()
+    (tmp_path / "answers" / f"{req['key']}.json").write_text(json.dumps({"output": "hello", "model": "test"}))
+    assert llm.complete("hi", system="test") == "hello"  # replayed
 
 
 def test_code_lookup_is_exact():

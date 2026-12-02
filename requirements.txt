@@ -4,3 +4,5 @@ pydantic==2.14.4
 pypdf==7.1.1
 matplotlib==3.11.2
 pytest==9.2.0
+sentence-transformers==6.3.0
+jsonschema==4.26.0
